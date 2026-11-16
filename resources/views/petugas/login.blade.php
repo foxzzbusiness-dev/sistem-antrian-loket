@@ -15,7 +15,7 @@
             <span class="w-9 h-9 rounded-lg bg-white text-navy grid place-items-center"><i data-lucide="layout-dashboard" class="w-4 h-4"></i></span>
             <span class="leading-tight">
                 <span class="block text-sm font-bold">Sistem Antrian Loket</span>
-                <span class="block text-[11px] text-white/60">Mal Pelayanan Publik • Kota Bandung</span>
+                <span class="block text-[11px] text-white/60">Mal Pelayanan Publik • Kota Metro</span>
             </span>
         </div>
 
@@ -26,22 +26,27 @@
             <h1 class="mt-5 text-4xl xl:text-5xl font-extrabold leading-tight tracking-tight">SISTEM ANTRIAN LOKET</h1>
             <p class="mt-4 text-sm text-white/70 max-w-xs">Layanan antrean digital yang mudah, cepat, dan nyaman.</p>
 
+            {{-- Kartu antrean langsung: nomor terakhir dipanggil --}}
             <div class="mt-10 rounded-2xl bg-white/10 p-5 max-w-md">
                 <div class="flex items-center justify-between text-[11px] text-white/80">
                     <span>Pelayanan yang lebih tertata</span>
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span id="tv-titik" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Langsung
+                    </span>
                 </div>
                 <div class="mt-3 rounded-xl bg-white text-navy p-4 flex items-center justify-between">
                     <div>
-                        <div class="text-[9px] tracking-wide text-slate-400">NOMOR ANTREAN</div>
-                        <div class="text-4xl font-extrabold tracking-tight">A-025</div>
+                        <div class="text-[9px] tracking-wide text-slate-400">TERAKHIR DIPANGGIL</div>
+                        <div id="tv-nomor" class="text-4xl font-extrabold tracking-tight">—</div>
                     </div>
                     <div class="border-l border-garis pl-5 text-center text-[11px] font-medium">
-                        <i data-lucide="arrow-up-right" class="w-4 h-4 mx-auto mb-1 text-slate-400"></i>Loket 01
+                        <i data-lucide="arrow-up-right" class="w-4 h-4 mx-auto mb-1 text-slate-400"></i>
+                        <span id="tv-loket">—</span>
                     </div>
                 </div>
                 <div class="mt-3 flex items-center gap-2 text-[11px] text-white/70">
-                    <i data-lucide="circle-check" class="w-3.5 h-3.5"></i>Antrean teratur. Pelayanan lebih optimal.
+                    <i data-lucide="circle-check" class="w-3.5 h-3.5"></i>
+                    <span id="tv-info">Memuat data antrean...</span>
                 </div>
             </div>
         </div>
@@ -50,7 +55,7 @@
             <div class="flex justify-between border-t border-white/15 pt-4 text-[11px] text-white/70">
                 <span>Transparan</span><span>Terintegrasi</span><span>Mudah diakses</span>
             </div>
-            <div class="mt-10 text-[10px] tracking-wide text-white/50">MAL PELAYANAN PUBLIK KOTA BANDUNG</div>
+            <div class="mt-10 text-[10px] tracking-wide text-white/50">MAL PELAYANAN PUBLIK KOTA METRO</div>
         </div>
     </aside>
 
@@ -126,6 +131,8 @@
 
 <script>
     lucide.createIcons();
+
+    // Tampilkan / sembunyikan kata sandi
     const sandi = document.getElementById('sandi');
     document.getElementById('lihat').addEventListener('click', () => {
         const tampil = sandi.type === 'password';
@@ -133,6 +140,31 @@
         document.getElementById('s-lihat').classList.toggle('hidden', tampil);
         document.getElementById('s-sembunyi').classList.toggle('hidden', !tampil);
     });
+
+    // Kartu antrean langsung (diperbarui tiap 5 detik)
+    const tv = (id) => document.getElementById(id);
+
+    async function muatTv() {
+        try {
+            const r = await fetch(@json(route('call.data')), { cache: 'no-store' });
+            if (!r.ok) throw new Error();
+            const d = await r.json();
+
+            const p = d.dipanggil;
+            tv('tv-nomor').textContent = p ? p.nomor : '—';
+            tv('tv-loket').textContent = p && p.loket ? p.loket : 'Belum ada';
+
+            const b = d.berikutnya[0];
+            tv('tv-info').textContent = b ? 'Berikutnya ' + b.nomor : 'Tidak ada antrean menunggu';
+            tv('tv-titik').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        } catch (e) {
+            tv('tv-titik').className = 'w-1.5 h-1.5 rounded-full bg-red-400';
+            tv('tv-info').textContent = 'Data antrean belum tersedia';
+        }
+    }
+
+    muatTv();
+    setInterval(muatTv, 5000);
 </script>
 </body>
 </html>

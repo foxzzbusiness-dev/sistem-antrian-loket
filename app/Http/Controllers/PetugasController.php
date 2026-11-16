@@ -43,6 +43,10 @@ class PetugasController extends Controller
         if (! $petugas->loket) {
             return back()->with('galat', 'Akun Anda belum ditempatkan di loket.');
         }
+        $lk = \App\Models\Loket::where('nama', $petugas->loket)->first();
+        if ($lk && $lk->status !== 'aktif') {
+            return back()->with('galat', "{$petugas->loket} sedang {$lk->status}. Hubungi admin untuk mengaktifkannya.");
+        }
 
         $hasil = DB::transaction(function () use ($petugas) {
             if ($this->aktifDi($petugas->loket)) {

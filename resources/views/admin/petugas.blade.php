@@ -3,17 +3,9 @@
 @section('judul_halaman', 'Kelola petugas')
 
 @section('isi')
-<div class="flex flex-wrap items-start justify-between gap-3">
-    <div>
-        <h1 class="text-2xl font-bold text-slate-900">Kelola petugas</h1>
-        <p class="text-xs text-slate-500 mt-1">Kelola akun, penugasan loket, dan status petugas dalam satu tempat.</p>
-    </div>
-    <button type="button" onclick="buka('tambah')" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">
-        <i data-lucide="plus" class="w-3.5 h-3.5"></i>Tambah petugas
-    </button>
-</div>
+<h1 class="text-2xl font-bold text-slate-900">Kelola petugas</h1>
+<p class="text-xs text-slate-500 mt-1">Kelola akun, penugasan loket, dan status petugas dalam satu tempat.</p>
 
-{{-- Statistik --}}
 <div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mt-5">
     @foreach ([['Total petugas', $stat['total']], ['Petugas aktif', $stat['aktif']], ['Sedang bertugas', $stat['bertugas']], ['Nonaktif', $stat['nonaktif']]] as [$label, $nilai])
         <div class="bg-white rounded-xl border border-garis px-5 py-4">
@@ -23,10 +15,14 @@
     @endforeach
 </div>
 
-{{-- Daftar --}}
 <section class="bg-white rounded-xl border border-garis mt-5">
     <div class="p-5">
-        <h2 class="text-sm font-semibold text-slate-900">Daftar petugas</h2>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-sm font-semibold text-slate-900">Daftar petugas</h2>
+            <button type="button" onclick="buka('tambah')" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>Tambah petugas
+            </button>
+        </div>
         <form method="GET" class="relative mt-4 max-w-md">
             <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nama, ID, atau email petugas..."
@@ -41,7 +37,6 @@
                     <th class="px-5 py-3 font-normal">Nama petugas</th>
                     <th class="px-3 py-3 font-normal">ID petugas</th>
                     <th class="px-3 py-3 font-normal">Penugasan</th>
-                    <th class="px-3 py-3 font-normal">Shift</th>
                     <th class="px-3 py-3 font-normal">Status akun</th>
                     <th class="px-5 py-3 font-normal text-right">Aksi</th>
                 </tr>
@@ -55,7 +50,6 @@
                     </td>
                     <td class="px-3 py-3 text-slate-600">{{ $p->kode }}</td>
                     <td class="px-3 py-3 text-slate-600">{{ $p->loket ?? 'Belum ditempatkan' }}</td>
-                    <td class="px-3 py-3 text-slate-600">{{ str_replace(':', '.', substr($p->shift_mulai, 0, 5)) }}–{{ str_replace(':', '.', substr($p->shift_selesai, 0, 5)) }}</td>
                     <td class="px-3 py-3">
                         @if ($p->aktif)
                             <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-medium text-emerald-700"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Aktif</span>
@@ -88,7 +82,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="px-5 py-12 text-center text-slate-400">
+                <tr><td colspan="5" class="px-5 py-12 text-center text-slate-400">
                     {{ request('q') ? 'Tidak ada petugas yang cocok dengan pencarian.' : 'Belum ada petugas. Tekan "Tambah petugas" untuk membuat akun pertama.' }}
                 </td></tr>
             @endforelse
@@ -96,9 +90,23 @@
         </table>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-garis px-5 py-3 text-[11px] text-slate-400">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-garis px-5 py-3 text-[11px] text-slate-500">
         <span>Menampilkan {{ $daftar->firstItem() ?? 0 }}–{{ $daftar->lastItem() ?? 0 }} dari {{ $daftar->total() }} petugas</span>
-        <div>{{ $daftar->links() }}</div>
+        @if ($daftar->hasPages())
+            <div class="flex items-center gap-2">
+                @if ($daftar->onFirstPage())
+                    <span class="rounded-lg border border-garis px-3 py-1.5 opacity-40">Sebelumnya</span>
+                @else
+                    <a href="{{ $daftar->previousPageUrl() }}" class="rounded-lg border border-garis px-3 py-1.5 font-medium text-slate-700 hover:bg-kanvas">Sebelumnya</a>
+                @endif
+                <span class="px-1">Halaman {{ $daftar->currentPage() }} dari {{ $daftar->lastPage() }}</span>
+                @if ($daftar->hasMorePages())
+                    <a href="{{ $daftar->nextPageUrl() }}" class="rounded-lg border border-garis px-3 py-1.5 font-medium text-slate-700 hover:bg-kanvas">Berikutnya</a>
+                @else
+                    <span class="rounded-lg border border-garis px-3 py-1.5 opacity-40">Berikutnya</span>
+                @endif
+            </div>
+        @endif
     </div>
 </section>
 
@@ -194,7 +202,6 @@
         modal.showModal();
     }
 
-    // Buka kembali modal bila validasi gagal, lengkap dengan isian sebelumnya
     const lama = @json(old());
     if (lama && lama._mode) buka(lama._mode, lama);
 </script>

@@ -60,6 +60,7 @@ class DatabaseSeeder extends Seeder
                 'status' => $status,
                 'diterbitkan_at' => today()->setTime(8, 0)->addMinutes($menit),
                 'dimulai_at' => $status === 'dilayani' ? now()->subMinutes(3) : null,
+                'dipanggil_at' => $status === 'dilayani' ? now()->subMinutes(3) : null,
                 'selesai_at' => $status === 'selesai' ? now()->subMinutes(10) : null,
             ]);
         };

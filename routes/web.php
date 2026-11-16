@@ -1,7 +1,11 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminLaporanController;
+use App\Http\Controllers\AdminLoketController;
+use App\Http\Controllers\AdminVideoController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DisplayController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PetugasController;
 use Illuminate\Support\Facades\Route;
@@ -13,8 +17,9 @@ Route::controller(PenggunaController::class)->group(function () {
     Route::get('/tiket/{antrean}', 'cetak')->name('tiket.cetak');
 });
 
-// ---- Display informasi loket (layar TV) ----
-Route::view('/call', 'pengguna.call')->name('call');
+// ---- Layar TV: panggilan antrean + video promosi ----
+Route::get('/call', [DisplayController::class, 'index'])->name('call');
+Route::get('/call/data', [DisplayController::class, 'data'])->name('call.data');
 
 // ---- Login (dipisah per peran) ----
 Route::controller(AuthController::class)->group(function () {
@@ -39,9 +44,8 @@ Route::middleware('peran:petugas')->prefix('petugas')->name('petugas.')
     });
 
 // ---- Dashboard admin (hanya role admin) ----
-// ---- Dashboard admin (hanya role admin) ----
-Route::middleware('peran:admin')->prefix('admin')->name('admin.')
-    ->controller(AdminController::class)->group(function () {
+Route::middleware('peran:admin')->prefix('admin')->name('admin.')->group(function () {
+    Route::controller(AdminController::class)->group(function () {
         Route::get('/', 'dashboard')->name('dashboard');
         Route::post('/tiket/{antrean}/batal', 'batalTiket')->name('tiket.batal');
 
@@ -51,3 +55,17 @@ Route::middleware('peran:admin')->prefix('admin')->name('admin.')
         Route::post('/petugas/{user}/status', 'status')->name('petugas.status');
         Route::delete('/petugas/{user}', 'hapus')->name('petugas.hapus');
     });
+
+    Route::get('/loket', [AdminLoketController::class, 'index'])->name('loket');
+    Route::post('/loket', [AdminLoketController::class, 'simpan'])->name('loket.simpan');
+    Route::post('/loket/{loket}/status', [AdminLoketController::class, 'status'])->name('loket.status');
+    Route::delete('/loket/{loket}', [AdminLoketController::class, 'hapus'])->name('loket.hapus');
+
+    Route::get('/laporan', [AdminLaporanController::class, 'index'])->name('laporan');
+    Route::get('/laporan/unduh', [AdminLaporanController::class, 'unduh'])->name('laporan.unduh');
+
+    Route::get('/iklan', [AdminVideoController::class, 'index'])->name('iklan');
+    Route::post('/iklan', [AdminVideoController::class, 'simpan'])->name('iklan.simpan');
+    Route::post('/iklan/{video}/status', [AdminVideoController::class, 'status'])->name('iklan.status');
+    Route::delete('/iklan/{video}', [AdminVideoController::class, 'hapus'])->name('iklan.hapus');
+});
