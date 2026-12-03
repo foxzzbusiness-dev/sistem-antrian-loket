@@ -1,188 +1,444 @@
 @extends('layouts.admin')
+
 @section('judul', 'Dashboard Admin')
-@section('judul_halaman', 'Pemantauan petugas')
+@section('judul_halaman', 'Dashboard')
 
 @section('isi')
-<div id="pemantauan">
+@php
+    $totalPetugas    = $totalPetugas ?? $jumlahPetugas ?? 0;
+    $totalLoket      = $totalLoket ?? $jumlahLoket ?? 0;
+    $antrianHariIni  = $antrianHariIni ?? $totalAntrian ?? 0;
+    $menungguHariIni = $menungguHariIni ?? $jumlahMenunggu ?? 0;
+    $selesaiHariIni  = $selesaiHariIni ?? $jumlahSelesai ?? 0;
+    $daftarLoket     = $daftarLoket ?? $loket ?? collect();
+    $daftarLayanan   = $daftarLayanan ?? $layanan ?? collect();
 
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    if (! isset($videoAktif)) {
+        $videoAktif = 0;
+        if (
+            class_exists(\App\Models\VideoPromosi::class)
+            && \Illuminate\Support\Facades\Schema::hasTable('video_promosis')
+        ) {
+            try {
+                $videoAktif = \App\Models\VideoPromosi::where('aktif', true)->count();
+            } catch (\Throwable $e) {
+                $videoAktif = 0;
+            }
+        }
+    }
+
+    $persenSelesai = $antrianHariIni > 0 ? round(($selesaiHariIni / $antrianHariIni) * 100) : 0;
+@endphp
+
+<style>
+    .stat-card {
+        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.08) !important;
+    }
+    .stat-icon {
+        width: 44px;
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+    }
+    .quick-action-item {
+        transition: all 0.2s ease;
+        border: 1px solid #eef0f4;
+    }
+    .quick-action-item:hover {
+        background-color: #f8fafc !important;
+        border-color: #cbd5e1;
+        transform: translateX(3px);
+    }
+    .quick-action-primary {
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        border: none;
+        transition: all 0.2s ease;
+    }
+    .quick-action-primary:hover {
+        background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px -4px rgba(37, 99, 235, 0.35);
+    }
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .status-dot.active {
+        background-color: #10b981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+    .status-dot.inactive {
+        background-color: #94a3b8;
+    }
+    .table-modern thead th {
+        background-color: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #64748b;
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+    }
+    .table-modern tbody td {
+        padding-top: 0.85rem;
+        padding-bottom: 0.85rem;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .table-modern tbody tr:last-child td {
+        border-bottom: none;
+    }
+    .hero-banner {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        position: relative;
+        overflow: hidden;
+    }
+    .hero-banner::after {
+        content: "";
+        position: absolute;
+        top: -50%;
+        right: -10%;
+        width: 300px;
+        height: 300px;
+        background: radial-gradient(circle, rgba(59, 130, 246, 0.25) 0%, rgba(59, 130, 246, 0) 70%);
+        border-radius: 50%;
+        pointer-events: none;
+    }
+</style>
+
+{{-- Banner Sambutan Ringkas --}}
+<div class="hero-banner rounded-4 p-4 mb-4 text-white shadow-sm">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 position-relative" style="z-index: 1;">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Pantau petugas yang sedang bertugas</h1>
-            <p class="text-xs text-slate-500 mt-1">Data diperbarui otomatis setiap 5 detik. Petugas tampil online selama portalnya terbuka.</p>
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-white bg-opacity-10 text-info small fw-semibold mb-2">
+                <i data-lucide="activity" style="width: 14px; height: 14px;"></i>
+                <span>Ringkasan Operasional Hari Ini</span>
+            </div>
+            <h1 class="h4 fw-bold mb-1">Selamat Datang di Panel Kendali Antrian</h1>
+            <p class="text-white-50 small mb-0">
+                Pantau performa loket, status pelayanan real-time, dan tayangan layar informasi dalam satu tampilan.
+            </p>
         </div>
-        <span class="inline-flex items-center gap-2 rounded-lg border border-garis bg-white px-3.5 py-2 text-xs text-slate-600">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Diperbarui {{ now()->format('H.i.s') }}
-        </span>
-            {{-- Tiket hari ini --}}
-    <section class="bg-white rounded-2xl border border-garis mt-5">
-        <div class="flex items-baseline justify-between p-5">
-            <h2 class="text-sm font-semibold text-slate-900">Tiket hari ini</h2>
-            <span class="text-[11px] text-slate-400">{{ $tiket->total() }} tiket</span>
+        <div class="d-flex align-items-center gap-2 bg-white bg-opacity-10 px-3 py-2 rounded-3 border border-white border-opacity-10">
+            <i data-lucide="calendar" class="text-info" style="width: 18px; height: 18px;"></i>
+            <div class="small">
+                <div class="text-white-50" style="font-size: 0.7rem;">Tanggal Sistem</div>
+                <div class="fw-semibold">{{ \Carbon\Carbon::now()->translatedFormat('l, d F Y') }}</div>
+            </div>
         </div>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="text-[11px] text-slate-400">
-                    <tr>
-                        <th class="px-5 py-2.5 font-normal">Nomor</th>
-                        <th class="px-3 py-2.5 font-normal">Layanan</th>
-                        <th class="px-3 py-2.5 font-normal">Waktu masuk</th>
-                        <th class="px-3 py-2.5 font-normal">Loket</th>
-                        <th class="px-3 py-2.5 font-normal">Status</th>
-                        <th class="px-5 py-2.5 font-normal text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                @forelse ($tiket as $a)
-                    @php
-                        $b = match ($a->status) {
-                            'dilayani' => ['Dilayani', 'bg-emerald-50 text-emerald-700'],
-                            'menunggu' => ['Menunggu', 'bg-amber-50 text-amber-700'],
-                            'selesai' => ['Selesai', 'bg-slate-100 text-slate-600'],
-                            default => ['Dibatalkan', 'bg-red-50 text-red-700'],
-                        };
-                    @endphp
-                    <tr class="border-t border-garis">
-                        <td class="px-5 py-3 font-semibold text-slate-900">{{ $a->nomor }}</td>
-                        <td class="px-3 py-3 text-slate-700">{{ $a->layanan->nama }}</td>
-                        <td class="px-3 py-3 text-slate-500">{{ $a->diterbitkan_at->format('H.i') }} WIB</td>
-                        <td class="px-3 py-3 text-slate-500">{{ $a->loket ?? '—' }}</td>
-                        <td class="px-3 py-3"><span class="rounded-full px-2.5 py-0.5 text-[10px] font-medium {{ $b[1] }}">{{ $b[0] }}</span></td>
-                        <td class="px-5 py-3">
-                            <div class="flex items-center justify-end gap-3 text-slate-400">
-                                <a href="{{ route('tiket.cetak', $a) }}" target="_blank" title="Buka tiket untuk dicetak ulang" aria-label="Cetak ulang {{ $a->nomor }}" class="hover:text-navy"><i data-lucide="printer" class="w-4 h-4"></i></a>
-                                @if (in_array($a->status, ['menunggu', 'dilayani']))
-                                    <form method="POST" action="{{ route('admin.tiket.batal', $a) }}" onsubmit="return confirm('Batalkan tiket {{ $a->nomor }}?')">@csrf
-                                        <button title="Batalkan tiket" aria-label="Batalkan {{ $a->nomor }}" class="hover:text-red-600"><i data-lucide="x" class="w-4 h-4"></i></button>
-                                    </form>
-                                @endif
-                            </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" class="px-5 py-10 text-center text-slate-400">Belum ada tiket hari ini.</td></tr>
-                @endforelse
-                </tbody>
-            </table>
-        </div>
-        <div class="border-t border-garis px-5 py-3 text-[11px] text-slate-400">{{ $tiket->links() }}</div>
-    </section>
     </div>
+</div>
 
-    {{-- Ringkasan --}}
-    <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-5">
-        @foreach ([
-            ['Petugas online', $stat['online'], 'dari '.$stat['total_petugas'].' petugas', 'user-check', 'bg-sky-50 text-sky-600'],
-            ['Sedang melayani', $stat['melayani'], 'loket aktif', 'headset', 'bg-emerald-50 text-emerald-600'],
-            ['Antrean menunggu', $stat['menunggu'], $stat['terlama'] !== null ? 'terlama '.$stat['terlama'].' menit' : 'tidak ada antrean', 'clock', 'bg-amber-50 text-amber-600'],
-            ['Selesai hari ini', $stat['selesai'], 'antrean', 'circle-check', 'bg-slate-100 text-slate-600'],
-        ] as [$label, $nilai, $ket, $ikon, $warna])
-            <div class="bg-white rounded-2xl border border-garis p-5 flex items-start justify-between">
+{{-- 4 Kartu Statistik Utama --}}
+<div class="row g-4 mb-4">
+    {{-- Card 1: Total Petugas --}}
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="bg-white rounded-4 p-4 shadow-sm stat-card h-100 d-flex flex-column justify-content-between">
+            <div class="d-flex align-items-start justify-content-between mb-3">
                 <div>
-                    <div class="text-[11px] text-slate-500">{{ $label }}</div>
-                    <div class="mt-2 text-3xl font-bold text-slate-900">{{ $nilai }}</div>
-                    <div class="mt-1 text-[10px] text-slate-400">{{ $ket }}</div>
+                    <span class="text-secondary fw-semibold small d-block mb-1">Total Petugas</span>
+                    <div class="fs-2 fw-bold text-dark lh-1">{{ number_format((int) $totalPetugas) }}</div>
                 </div>
-                <span class="w-8 h-8 rounded-lg grid place-items-center {{ $warna }}"><i data-lucide="{{ $ikon }}" class="w-4 h-4"></i></span>
+                <span class="stat-icon bg-primary bg-opacity-10 text-primary">
+                    <i data-lucide="users" style="width: 22px; height: 22px;"></i>
+                </span>
             </div>
-        @endforeach
+            <div class="d-flex align-items-center gap-1 text-muted small pt-2 border-top border-light">
+                <i data-lucide="user-check" class="text-primary" style="width: 14px; height: 14px;"></i>
+                <span>Akun petugas terdaftar</span>
+            </div>
+        </div>
     </div>
 
-    <div class="grid xl:grid-cols-[1fr_280px] gap-5 mt-5 items-start">
-
-        {{-- Tabel petugas --}}
-        <section class="bg-white rounded-2xl border border-garis">
-            <div class="p-5">
-                <h2 class="text-sm font-semibold text-slate-900">Petugas di loket</h2>
+    {{-- Card 2: Total Loket --}}
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="bg-white rounded-4 p-4 shadow-sm stat-card h-100 d-flex flex-column justify-content-between">
+            <div class="d-flex align-items-start justify-content-between mb-3">
+                <div>
+                    <span class="text-secondary fw-semibold small d-block mb-1">Total Loket</span>
+                    <div class="fs-2 fw-bold text-dark lh-1">{{ number_format((int) $totalLoket) }}</div>
+                </div>
+                <span class="stat-icon bg-info bg-opacity-10 text-info">
+                    <i data-lucide="store" style="width: 22px; height: 22px;"></i>
+                </span>
             </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead class="text-[11px] text-slate-400">
-                        <tr>
-                            <th class="px-5 py-2.5 font-normal">Petugas</th>
-                            <th class="px-3 py-2.5 font-normal">Loket</th>
-                            <th class="px-3 py-2.5 font-normal">Status</th>
-                            <th class="px-3 py-2.5 font-normal">Sedang dilayani</th>
-                            <th class="px-3 py-2.5 font-normal">Selesai</th>
-                            <th class="px-3 py-2.5 font-normal">Rata-rata</th>
-                            <th class="px-5 py-2.5 font-normal">Terakhir aktif</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    @forelse ($petugas as $p)
-                        @php
-                            $badge = [
-                                'melayani' => ['Melayani', 'bg-emerald-50 text-emerald-700', 'bg-emerald-500'],
-                                'siaga' => ['Siaga', 'bg-sky-50 text-sky-700', 'bg-sky-500'],
-                                'offline' => ['Offline', 'bg-slate-100 text-slate-500', 'bg-slate-400'],
-                            ][$p->status];
-                        @endphp
-                        <tr class="border-t border-garis">
-                            <td class="px-5 py-3">
-                                <div class="flex items-center gap-2.5">
-                                    <span class="w-8 h-8 rounded-full bg-navy-50 text-navy text-[11px] font-bold grid place-items-center">{{ collect(explode(' ', $p->nama))->map(fn ($k) => mb_substr($k, 0, 1))->take(2)->join('') }}</span>
-                                    <span class="font-semibold text-slate-900">{{ $p->nama }}</span>
-                                </div>
-                            </td>
-                            <td class="px-3 py-3 text-slate-600">{{ $p->loket }}</td>
-                            <td class="px-3 py-3">
-                                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-medium {{ $badge[1] }}">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ $badge[2] }}"></span>{{ $badge[0] }}
-                                </span>
-                            </td>
-                            <td class="px-3 py-3">
-                                @if ($p->nomor)
-                                    <div class="font-bold text-slate-900">{{ $p->nomor }}</div>
-                                    <div class="text-[10px] text-slate-500">{{ $p->layanan }} • {{ $p->durasi }} menit</div>
-                                    @if ($p->status === 'offline')<div class="text-[10px] text-red-600">Portal tertutup saat melayani</div>@endif
-                                @else
-                                    <span class="text-slate-400">—</span>
-                                @endif
-                            </td>
-                            <td class="px-3 py-3 text-slate-700">{{ $p->selesai }}</td>
-                            <td class="px-3 py-3 text-slate-700">{{ $p->rata !== null ? $p->rata.' menit' : '—' }}</td>
-                            <td class="px-5 py-3 text-slate-500">{{ $p->terakhir ? $p->terakhir->format('H.i.s') : 'Belum pernah' }}</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="7" class="px-5 py-10 text-center text-slate-400">Belum ada akun petugas.</td></tr>
-                    @endforelse
-                    </tbody>
-                </table>
+            <div class="d-flex align-items-center gap-1 text-muted small pt-2 border-top border-light">
+                <i data-lucide="check-circle-2" class="text-info" style="width: 14px; height: 14px;"></i>
+                <span>Loket pelayanan aktif</span>
             </div>
-        </section>
+        </div>
+    </div>
 
-        {{-- Menunggu per layanan --}}
-        <section class="bg-white rounded-2xl border border-garis p-5">
-            <h2 class="text-sm font-semibold text-slate-900">Menunggu per layanan</h2>
-            <ul class="mt-4 space-y-3">
-                @foreach ($perLayanan as $l)
-                    <li class="flex items-center justify-between rounded-xl bg-kanvas px-4 py-3">
-                        <div class="flex items-center gap-3">
-                            <span class="w-8 h-8 rounded-lg bg-white grid place-items-center text-xs font-bold text-navy">{{ $l->kode }}</span>
-                            <span class="text-xs font-medium text-slate-800">{{ $l->nama }}</span>
+    {{-- Card 3: Antrian Hari Ini --}}
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="bg-white rounded-4 p-4 shadow-sm stat-card h-100 d-flex flex-column justify-content-between">
+            <div class="d-flex align-items-start justify-content-between mb-2">
+                <div>
+                    <span class="text-secondary fw-semibold small d-block mb-1">Antrian Hari Ini</span>
+                    <div class="fs-2 fw-bold text-dark lh-1">{{ number_format((int) $antrianHariIni) }}</div>
+                </div>
+                <span class="stat-icon bg-success bg-opacity-10 text-success">
+                    <i data-lucide="ticket" style="width: 22px; height: 22px;"></i>
+                </span>
+            </div>
+            <div class="mt-2">
+                <div class="progress rounded-pill mb-2" style="height: 6px; background-color: #f1f5f9;">
+                    <div class="progress-bar bg-success rounded-pill" role="progressbar"
+                         @style(['width: ' . $persenSelesai . '%'])
+                         aria-valuenow="{{ $persenSelesai }}" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center small">
+                    <span class="text-warning fw-medium">
+                        <i data-lucide="clock" style="width: 12px; height: 12px;"></i>
+                        {{ number_format((int) $menungguHariIni) }} Menunggu
+                    </span>
+                    <span class="text-success fw-medium">
+                        {{ number_format((int) $selesaiHariIni) }} Selesai ({{ $persenSelesai }}%)
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Card 4: Iklan TV Aktif --}}
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="bg-white rounded-4 p-4 shadow-sm stat-card h-100 d-flex flex-column justify-content-between">
+            <div class="d-flex align-items-start justify-content-between mb-3">
+                <div>
+                    <span class="text-secondary fw-semibold small d-block mb-1">Iklan TV Aktif</span>
+                    <div class="fs-2 fw-bold text-dark lh-1">{{ number_format((int) $videoAktif) }}</div>
+                </div>
+                <span class="stat-icon bg-warning bg-opacity-10 text-warning">
+                    <i data-lucide="clapperboard" style="width: 22px; height: 22px;"></i>
+                </span>
+            </div>
+            <div class="d-flex align-items-center justify-content-between small pt-2 border-top border-light">
+                <span class="text-muted">Layar <code>/tv-iklan</code></span>
+                <a href="{{ url('/tv-iklan') }}" target="_blank" class="text-decoration-none fw-semibold text-primary">
+                    Pratinjau &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Bagian Bawah: Akses Cepat & Tabel Ringkasan --}}
+<div class="row g-4">
+    {{-- Kolom Kiri: Akses Cepat --}}
+    <div class="col-12 col-lg-5">
+        <div class="bg-white rounded-4 p-4 shadow-sm border border-light h-100">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="rounded-2 bg-primary bg-opacity-10 text-primary p-1 d-inline-flex">
+                    <i data-lucide="zap" style="width: 16px; height: 16px;"></i>
+                </span>
+                <h2 class="h6 fw-bold mb-0">Akses Cepat</h2>
+            </div>
+
+            <div class="d-grid" style="gap: 0.65rem;">
+                <a href="{{ route('admin.iklan') }}" class="btn quick-action-primary text-white rounded-3 p-3 text-start d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-2 bg-white bg-opacity-20 p-2 d-inline-flex">
+                            <i data-lucide="film" style="width: 18px; height: 18px;"></i>
                         </div>
-                        <span class="text-sm font-bold text-slate-900">{{ $l->menunggu_count }}</span>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
+                        <div>
+                            <div class="fw-semibold small">Kelola Video Iklan TV</div>
+                            <div class="text-white-50" style="font-size: 0.72rem;">Atur playlist promosi ruang tunggu</div>
+                        </div>
+                    </div>
+                    <i data-lucide="arrow-right" style="width: 18px; height: 18px;"></i>
+                </a>
+
+                <a href="{{ url('/tv-iklan') }}" target="_blank" class="btn bg-primary bg-opacity-10 text-primary border-0 rounded-3 p-3 text-start d-flex align-items-center justify-content-between quick-action-item">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-2 bg-white p-2 d-inline-flex shadow-sm">
+                            <i data-lucide="tv" style="width: 18px; height: 18px;"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold small">Buka Layar TV Iklan</div>
+                            <div class="text-primary text-opacity-75" style="font-size: 0.72rem;">Buka tampilan monitor antrian publik</div>
+                        </div>
+                    </div>
+                    <i data-lucide="external-link" style="width: 16px; height: 16px;"></i>
+                </a>
+
+                <a href="{{ route('admin.petugas') }}" class="btn bg-white rounded-3 p-3 text-start d-flex align-items-center justify-content-between quick-action-item">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-2 bg-light text-secondary p-2 d-inline-flex">
+                            <i data-lucide="user-cog" style="width: 18px; height: 18px;"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold text-dark small">Kelola Petugas</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">Tambah atau atur akun operator loket</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="text-muted" style="width: 16px; height: 16px;"></i>
+                </a>
+
+                <a href="{{ route('admin.loket') }}" class="btn bg-white rounded-3 p-3 text-start d-flex align-items-center justify-content-between quick-action-item">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-2 bg-light text-secondary p-2 d-inline-flex">
+                            <i data-lucide="layout-grid" style="width: 18px; height: 18px;"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold text-dark small">Kelola Loket</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">Konfigurasi nomor dan jenis loket</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="text-muted" style="width: 16px; height: 16px;"></i>
+                </a>
+
+                <a href="{{ route('admin.laporan') }}" class="btn bg-white rounded-3 p-3 text-start d-flex align-items-center justify-content-between quick-action-item">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-2 bg-light text-secondary p-2 d-inline-flex">
+                            <i data-lucide="bar-chart-3" style="width: 18px; height: 18px;"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold text-dark small">Laporan Antrian</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">Rekapitulasi statistik &amp; riwayat layanan</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="text-muted" style="width: 16px; height: 16px;"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {{-- Kolom Kanan: Ringkasan Loket & Layanan --}}
+    <div class="col-12 col-lg-7">
+        <div class="bg-white rounded-4 p-4 shadow-sm border border-light h-100 d-flex flex-column">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="rounded-2 bg-primary bg-opacity-10 text-primary p-1 d-inline-flex">
+                        <i data-lucide="layers" style="width: 16px; height: 16px;"></i>
+                    </span>
+                    <h2 class="h6 fw-bold mb-0">Ringkasan Loket &amp; Layanan</h2>
+                </div>
+                <span class="badge bg-light text-secondary border fw-normal px-3 py-2 rounded-pill">
+                    <i data-lucide="clock" class="me-1" style="width: 12px; height: 12px;"></i>
+                    {{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}
+                </span>
+            </div>
+
+            @if ($daftarLoket instanceof \Illuminate\Support\Collection && $daftarLoket->count() > 0)
+                <div class="table-responsive rounded-3 border border-light">
+                    <table class="table table-modern table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-3">Loket</th>
+                                <th>Petugas Bertugas</th>
+                                <th class="text-end pe-3">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($daftarLoket as $itemLoket)
+                                @php
+                                    $isAktif = (bool) data_get($itemLoket, 'aktif', true);
+                                    $namaPetugas = data_get($itemLoket, 'name') ?? data_get($itemLoket, 'petugas.name');
+                                @endphp
+                                <tr>
+                                    <td class="ps-3">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="rounded-2 bg-primary bg-opacity-10 text-primary fw-bold d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px; font-size: 0.8rem;">
+                                                <i data-lucide="monitor" style="width: 15px; height: 15px;"></i>
+                                            </span>
+                                            <span class="fw-semibold text-dark">
+                                                {{ data_get($itemLoket, 'loket') ?? data_get($itemLoket, 'nama_loket') ?? data_get($itemLoket, 'nama') ?? 'Loket' }}
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @if ($namaPetugas)
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="rounded-circle bg-secondary bg-opacity-10 text-secondary fw-semibold d-inline-flex align-items-center justify-content-center" style="width: 26px; height: 26px; font-size: 0.72rem;">
+                                                    {{ strtoupper(substr($namaPetugas, 0, 1)) }}
+                                                </span>
+                                                <span class="text-dark small">{{ $namaPetugas }}</span>
+                                            </div>
+                                        @else
+                                            <span class="text-muted small fst-italic">Belum ada petugas</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        @if ($isAktif)
+                                            <span class="badge rounded-pill bg-success bg-opacity-10 text-success px-3 py-1.5 d-inline-flex align-items-center gap-2">
+                                                <span class="status-dot active"></span>
+                                                Aktif
+                                            </span>
+                                        @else
+                                            <span class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary px-3 py-1.5 d-inline-flex align-items-center gap-2">
+                                                <span class="status-dot inactive"></span>
+                                                Nonaktif
+                                            </span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @elseif ($daftarLayanan instanceof \Illuminate\Support\Collection && $daftarLayanan->count() > 0)
+                <div class="table-responsive rounded-3 border border-light">
+                    <table class="table table-modern table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-3">Kode</th>
+                                <th>Nama Layanan</th>
+                                <th class="text-end pe-3">Antrian Menunggu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($daftarLayanan as $itemLayanan)
+                                <tr>
+                                    <td class="ps-3">
+                                        <span class="badge bg-primary bg-opacity-10 text-primary fw-bold px-2.5 py-1.5 rounded-2">
+                                            {{ data_get($itemLayanan, 'kode', '-') }}
+                                        </span>
+                                    </td>
+                                    <td class="fw-medium text-dark">
+                                        {{ data_get($itemLayanan, 'nama') ?? data_get($itemLayanan, 'nama_layanan') ?? 'Layanan' }}
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <span class="badge rounded-pill bg-warning bg-opacity-10 text-warning fw-semibold px-3 py-1.5">
+                                            {{ (int) data_get($itemLayanan, 'menunggu_count', 0) }} antrian
+                                        </span>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <div class="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-center p-4 bg-light bg-opacity-50 rounded-4 border border-dashed">
+                    <div class="rounded-circle bg-white p-3 shadow-sm text-primary mb-3">
+                        <i data-lucide="inbox" style="width: 28px; height: 28px;"></i>
+                    </div>
+                    <h3 class="h6 fw-bold text-dark mb-1">Belum Ada Data Loket atau Layanan</h3>
+                    <p class="text-muted small mb-3" style="max-width: 360px;">
+                        Dashboard siap digunakan. Mulai tambahkan loket dan petugas melalui panel akses cepat di samping untuk memantau antrian.
+                    </p>
+                    <a href="{{ route('admin.loket') }}" class="btn btn-sm btn-primary rounded-pill px-4">
+                        + Tambah Loket Pertama
+                    </a>
+                </div>
+            @endif
+        </div>
     </div>
 </div>
 @endsection
 
 @push('skrip')
 <script>
-    // Perbarui bagian pemantauan tiap 5 detik tanpa memuat ulang seluruh halaman
-    const area = document.getElementById('pemantauan');
-    setInterval(async () => {
-        if (document.hidden) return;
-        try {
-            const r = await fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
-            if (r.redirected && r.url.includes('/login')) { location.reload(); return; }
-            if (!r.ok) return;
-            const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
-            const baru = doc.getElementById('pemantauan');
-            if (baru) { area.innerHTML = baru.innerHTML; lucide.createIcons(); }
-        } catch (e) { /* coba lagi 5 detik kemudian */ }
-    }, 5000);
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+    }
 </script>
 @endpush

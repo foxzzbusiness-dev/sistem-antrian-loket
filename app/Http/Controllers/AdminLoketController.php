@@ -18,11 +18,19 @@ class AdminLoketController extends Controller
             return $l;
         });
 
-        return view('admin.loket', compact('daftar'));
+        $namaLoketOtomatis = $this->buatNamaLoketOtomatis();
+
+        return view('admin.loket', compact('daftar', 'namaLoketOtomatis'));
     }
 
     public function simpan(Request $request)
     {
+        $namaOtomatis = $this->buatNamaLoketOtomatis();
+
+        $request->merge([
+            'nama' => trim((string) $request->input('nama')) ?: $namaOtomatis,
+        ]);
+
         $data = $request->validate([
             'nama' => 'required|string|max:50|unique:loket,nama',
             'status' => 'required|in:aktif,istirahat,tutup',
@@ -58,6 +66,22 @@ class AdminLoketController extends Controller
         $loket->delete();
 
         return back()->with('sukses', "{$loket->nama} dihapus.");
+    }
+
+    private function buatNamaLoketOtomatis(): string
+    {
+        $nomorTerbesar = 0;
+
+        foreach (Loket::pluck('nama') as $nama) {
+            if (preg_match('/^loket[-\s]?0*(\d+)$/i', trim((string) $nama), $cocok)) {
+                $angka = (int) $cocok[1];
+                if ($angka > $nomorTerbesar) {
+                    $nomorTerbesar = $angka;
+                }
+            }
+        }
+
+        return 'Loket-' . str_pad((string) ($nomorTerbesar + 1), 3, '0', STR_PAD_LEFT);
     }
 
     private function sedangMelayani(Loket $loket): bool
