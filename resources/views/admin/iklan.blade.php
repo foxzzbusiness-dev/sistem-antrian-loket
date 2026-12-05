@@ -325,16 +325,6 @@
                 </button>
             </div>
         </div>
-
-        @if ($errors->any())
-            <div class="alert alert-danger rounded-3 border-0 py-2 px-3 mt-3 mb-0 small" role="alert">
-                <ul class="mb-0 ps-3">
-                    @foreach ($errors->all() as $e)
-                        <li>{{ $e }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
     </form>
 
     {{-- Header Daftar Video --}}
@@ -480,10 +470,24 @@
         document.addEventListener('submit', function (e) {
             const form = e.target.closest('form[data-konfirmasi]');
             if (!form) return;
+
+            e.preventDefault();
             const pesan = form.getAttribute('data-konfirmasi') || 'Lanjutkan tindakan ini?';
-            if (!window.confirm(pesan)) {
-                e.preventDefault();
-            }
+
+            Swal.fire({
+                title: 'Konfirmasi Hapus',
+                text: pesan,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Ya, Hapus!',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    form.submit();
+                }
+            });
         }, true);
     })();
 </script>

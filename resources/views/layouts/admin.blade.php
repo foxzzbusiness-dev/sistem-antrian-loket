@@ -264,37 +264,6 @@
             color: #ffffff;
         }
 
-        /* Flash Alert */
-        .alert-sukses-custom {
-            background-color: #ecfdf5;
-            color: #065f46;
-            border: none;
-            border-left: 4px solid #10b981;
-            border-radius: 16px;
-            box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.16);
-            font-size: 0.86rem;
-        }
-
-        .alert-galat-custom {
-            background-color: #fef2f2;
-            color: #991b1b;
-            border: none;
-            border-left: 4px solid #ef4444;
-            border-radius: 16px;
-            box-shadow: 0 8px 20px -6px rgba(239, 68, 68, 0.16);
-            font-size: 0.86rem;
-        }
-
-        .alert-icon-badge {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-
         /* Kontainer Konten Maksimal agar Rapi di Layar Lebar */
         .admin-container {
             max-width: 1440px;
@@ -356,7 +325,7 @@
         </div>
     </aside>
 
-    {{-- Offcanvas Menu Drawer untuk HP & Tablet (< lg) --}}
+    {{-- Offcanvas Menu Drawer untuk HP & Tablet --}}
     <div class="offcanvas offcanvas-end offcanvas-admin d-lg-none" tabindex="-1" id="drawerMenuAdmin" aria-labelledby="drawerMenuAdminLabel">
         <div class="offcanvas-header border-bottom border-white border-opacity-10 px-4 py-3">
             <div class="d-flex align-items-center gap-3" id="drawerMenuAdminLabel">
@@ -457,7 +426,7 @@
                 </div>
             </div>
 
-            {{-- Kanan HP/Tablet (< lg): 1 Tombol Menu Drawer --}}
+            {{-- Kanan HP/Tablet: 1 Tombol Menu Drawer --}}
             <button type="button"
                     class="btn btn-menu-mobile-admin d-lg-none flex-shrink-0"
                     data-bs-toggle="offcanvas"
@@ -473,36 +442,12 @@
         <main class="flex-grow-1 p-3 p-md-4 p-xl-5">
             <div class="admin-container">
 
-                {{-- Notifikasi Sukses (Hilang Otomatis 4 Detik) --}}
-                @if (session('sukses'))
-                    <div id="alertSukses"
-                         class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-3 alert-sukses-custom px-4 py-3 mb-4"
-                         role="alert">
-                        <span class="alert-icon-badge" style="background-color: #d1fae5; color: #059669;">
-                            <i data-lucide="check-circle-2" style="width: 18px; height: 18px;"></i>
-                        </span>
-                        <div class="flex-grow-1 lh-sm">
-                            <div class="fw-bold mb-1" style="font-size: 0.82rem;">Berhasil</div>
-                            <div>{{ session('sukses') }}</div>
-                        </div>
-                        <button type="button" class="btn-close shadow-none" data-bs-dismiss="alert" aria-label="Tutup"></button>
-                    </div>
-                @endif
-
-                {{-- Notifikasi Galat Sesi --}}
-                @if (session('galat'))
-                    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-3 alert-galat-custom px-4 py-3 mb-4"
-                         role="alert">
-                        <span class="alert-icon-badge" style="background-color: #fee2e2; color: #dc2626;">
-                            <i data-lucide="alert-triangle" style="width: 18px; height: 18px;"></i>
-                        </span>
-                        <div class="flex-grow-1 lh-sm">
-                            <div class="fw-bold mb-1" style="font-size: 0.82rem;">Terjadi Kesalahan</div>
-                            <div>{{ session('galat') }}</div>
-                        </div>
-                        <button type="button" class="btn-close shadow-none" data-bs-dismiss="alert" aria-label="Tutup"></button>
-                    </div>
-                @endif
+                {{-- Notifikasi SweetAlert2 (Bebas garis merah VS Code) --}}
+                <div id="flash-data"
+                     data-sukses="{{ session('sukses') }}"
+                     data-galat="{{ session('galat') }}"
+                     data-validasi="{{ $errors->any() ? implode(' | ', $errors->all()) : '' }}">
+                </div>
 
                 @yield('isi')
             </div>
@@ -520,6 +465,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"
         onerror="this.onerror=null;this.src='https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js';"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     (function () {
         function renderIkon() {
@@ -532,34 +478,65 @@
             }
         }
 
-        function aturAutoHideAlert() {
-            const elSukses = document.getElementById('alertSukses');
-            if (!elSukses) return;
-
-            setTimeout(function () {
-                if (window.bootstrap && window.bootstrap.Alert) {
-                    const bsAlert = window.bootstrap.Alert.getOrCreateInstance(elSukses);
-                    bsAlert.close();
-                } else {
-                    elSukses.classList.remove('show');
-                    setTimeout(function () {
-                        elSukses.remove();
-                    }, 200);
-                }
-            }, 4000);
-        }
-
-        function jalankan() {
-            renderIkon();
-            aturAutoHideAlert();
-        }
-
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', jalankan);
+            document.addEventListener('DOMContentLoaded', renderIkon);
         } else {
-            jalankan();
+            renderIkon();
         }
     })();
+
+    // Tampilkan Notifikasi Session / Validasi
+    document.addEventListener('DOMContentLoaded', function () {
+        const flash = document.getElementById('flash-data');
+        if (!flash || typeof Swal === 'undefined') return;
+
+        const sukses = flash.dataset.sukses;
+        const galat = flash.dataset.galat;
+        const validasi = flash.dataset.validasi;
+
+        if (sukses) {
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil',
+                text: sukses,
+                timer: 3000,
+                showConfirmButton: false
+            });
+        } else if (galat) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Terjadi Kesalahan',
+                text: galat
+            });
+        } else if (validasi) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Periksa Kembali Inputan',
+                text: validasi
+            });
+        }
+    });
+
+    // Konfirmasi Hapus Data Global
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('.btn-hapus')) {
+            let form = e.target.closest('form');
+            Swal.fire({
+                title: 'Yakin ingin menghapus?',
+                text: "Data yang sudah dihapus tidak bisa dikembalikan!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Ya, Hapus!',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    form.submit();
+                }
+            });
+        }
+    });
 </script>
 @stack('skrip')
 </body>

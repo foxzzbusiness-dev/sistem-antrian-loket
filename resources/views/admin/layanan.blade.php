@@ -483,12 +483,11 @@
 
                                 <form method="POST"
                                       action="{{ route('admin.layanan.destroy', $item->id) }}"
-                                      class="m-0"
-                                      onsubmit="return confirm('Hapus layanan {{ $item->kode }} - {{ $item->nama }}?');">
+                                      class="m-0">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit"
-                                            class="btn btn-outline-danger btn-mobile-aksi d-inline-flex align-items-center gap-1">
+                                    <button type="button"
+                                            class="btn btn-outline-danger btn-mobile-aksi d-inline-flex align-items-center gap-1 btn-hapus">
                                         <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
                                         <span>Hapus</span>
                                     </button>
@@ -567,14 +566,13 @@
 
                                         <form method="POST"
                                               action="{{ route('admin.layanan.destroy', $item->id) }}"
-                                              class="m-0"
-                                              onsubmit="return confirm('Hapus layanan {{ $item->kode }} - {{ $item->nama }}?');">
+                                              class="m-0">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit"
+                                            <button type="button"
                                                     title="Hapus layanan"
                                                     aria-label="Hapus {{ $item->nama }}"
-                                                    class="btn-aksi is-hapus">
+                                                    class="btn-aksi is-hapus btn-hapus">
                                                 <i data-lucide="trash-2" style="width: 15px; height: 15px;"></i>
                                             </button>
                                         </form>

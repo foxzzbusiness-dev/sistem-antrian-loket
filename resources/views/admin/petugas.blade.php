@@ -562,12 +562,11 @@
 
                                 <form method="POST"
                                       action="{{ $routeDestroyPetugas }}"
-                                      class="m-0"
-                                      onsubmit="return confirm('Hapus akun petugas {{ $namaPetugas }}?');">
+                                      class="m-0">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit"
-                                            class="btn btn-outline-danger btn-mobile-aksi d-inline-flex align-items-center gap-1">
+                                    <button type="button"
+                                            class="btn btn-outline-danger btn-mobile-aksi d-inline-flex align-items-center gap-1 btn-hapus">
                                         <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
                                         <span>Hapus</span>
                                     </button>
@@ -676,14 +675,13 @@
 
                                         <form method="POST"
                                               action="{{ $routeDestroyPetugas }}"
-                                              class="m-0"
-                                              onsubmit="return confirm('Hapus akun petugas {{ $namaPetugas }}?');">
+                                              class="m-0">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit"
+                                            <button type="button"
                                                     title="Hapus petugas"
                                                     aria-label="Hapus {{ $namaPetugas }}"
-                                                    class="btn-aksi is-hapus">
+                                                    class="btn-aksi is-hapus btn-hapus">
                                                 <i data-lucide="trash-2" style="width: 15px; height: 15px;"></i>
                                             </button>
                                         </form>

@@ -145,15 +145,15 @@
                                 <div class="text-muted mt-2" style="font-size: 0.76rem;">
                                     Petugas: <strong>{{ $item->petugas ?: 'Belum ada' }}</strong>
                                     @if ($item->melayani)
-                                        • Melayani: <strong class="text-primary">{{ $item->melayani }}</strong>
+                                        - Melayani: <strong class="text-primary">{{ $item->melayani }}</strong>
                                     @endif
                                 </div>
                             </div>
 
-                            <form method="POST" action="{{ route('admin.loket.hapus', $item) }}" class="m-0" onsubmit="return confirm('Hapus {{ $item->nama }}?');">
+                            <form method="POST" action="{{ route('admin.loket.hapus', $item) }}" class="m-0">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-3 px-2 py-1">
+                                <button type="button" class="btn btn-sm btn-outline-danger rounded-3 px-2 py-1 btn-hapus" title="Hapus loket">
                                     <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
                                 </button>
                             </form>
@@ -217,10 +217,10 @@
                                     </form>
                                 </td>
                                 <td class="px-4 py-3 text-end">
-                                    <form method="POST" action="{{ route('admin.loket.hapus', $item) }}" class="d-inline m-0" onsubmit="return confirm('Hapus {{ $item->nama }}?');">
+                                    <form method="POST" action="{{ route('admin.loket.hapus', $item) }}" class="d-inline m-0">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-3" title="Hapus loket">
+                                        <button type="button" class="btn btn-sm btn-outline-danger rounded-3 btn-hapus" title="Hapus loket">
                                             <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
                                         </button>
                                     </form>
